@@ -79,7 +79,7 @@ canvas.addEventListener('click',e=>{
     if(gameState==='story'){fadeTo('play');resetGame();return;}
 
     if(gameState==='win'||gameState==='fall'){
-        if(mx>W/2-80&&mx<W/2+80&&my>H-100&&my<H-60){fadeTo('menu');return;}
+        if(mx>W/2-90&&mx<W/2+90&&my>H-95&&my<H-59){fadeTo('menu');return;}
         fadeTo('play');resetGame();return;
     }
 
@@ -359,8 +359,10 @@ function drawWin(){
     ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.fillText('Вы покорили скалу!',W/2,H/2+30);
     ctx.fillStyle='rgba(255,255,255,'+(0.6+Math.sin(t*3)*0.3)+')';ctx.font='bold 16px sans-serif';
     ctx.fillText('[ ЗАНОВО ]',W/2,H/2+80);
-    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.roundRect(W/2-80,H-100,160,40,8);ctx.fill();
-    ctx.fillStyle='#999';ctx.font='bold 14px sans-serif';ctx.fillText('ВЫХОД В МЕНЮ',W/2,H-75);
+    ctx.fillStyle='rgba(255,255,255,0.15)';ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(W/2-90,H-95,180,36,8);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ccc';ctx.font='bold 15px sans-serif';
+    ctx.fillText('ВЫХОД В МЕНЮ',W/2,H-72);
 }
 
 function drawFall(){
@@ -371,8 +373,10 @@ function drawFall(){
     ctx.fillText(climber.ropeAttached?'Верёвка спасла вас!':'Нужна верёвка!',W/2,H/2);
     ctx.fillStyle='rgba(255,255,255,'+(0.6+Math.sin(t*3)*0.3)+')';ctx.font='bold 16px sans-serif';
     ctx.fillText('[ ПОВТОРИТЬ ]',W/2,H/2+60);
-    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.roundRect(W/2-80,H-100,160,40,8);ctx.fill();
-    ctx.fillStyle='#999';ctx.font='bold 14px sans-serif';ctx.fillText('ВЫХОД В МЕНЮ',W/2,H-75);
+    ctx.fillStyle='rgba(255,255,255,0.15)';ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(W/2-90,H-95,180,36,8);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ccc';ctx.font='bold 15px sans-serif';
+    ctx.fillText('ВЫХОД В МЕНЮ',W/2,H-72);
 }
 
 function drawFade(){
