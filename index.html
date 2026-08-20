@@ -196,72 +196,159 @@ function drawHUD(){
 
 // ======= ЗАСТАВКИ =======
 
+function drawMiniKitten(cx,cy,scale){
+    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+    ctx.fillStyle='#f5f5f5';
+    ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(0,-12,12,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ddd';
+    ctx.beginPath();ctx.moveTo(-9,-18);ctx.lineTo(-6,-30);ctx.lineTo(-2,-19);ctx.fill();
+    ctx.beginPath();ctx.moveTo(2,-19);ctx.lineTo(6,-30);ctx.lineTo(9,-18);ctx.fill();
+    ctx.fillStyle='#ffb6c1';
+    ctx.beginPath();ctx.moveTo(-7,-20);ctx.lineTo(-6,-27);ctx.lineTo(-3,-20);ctx.fill();
+    ctx.beginPath();ctx.moveTo(3,-20);ctx.lineTo(6,-27);ctx.lineTo(7,-20);ctx.fill();
+    ctx.fillStyle='#5a5';
+    ctx.beginPath();ctx.arc(-4,-14,2.5,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(4,-14,2.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#000';
+    ctx.beginPath();ctx.arc(-4,-14,1.2,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(4,-14,1.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ffb6c1';
+    ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(-2,-8);ctx.lineTo(2,-8);ctx.fill();
+    ctx.strokeStyle='#bbb';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(-2,-7,3,0,Math.PI*0.6);ctx.stroke();
+    ctx.beginPath();ctx.arc(2,-7,3,Math.PI*0.4,Math.PI);ctx.stroke();
+    ctx.strokeStyle='#ddd';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-12,4);ctx.quadraticCurveTo(-24,-2,-18+Math.sin(t*3)*6,-14);ctx.stroke();
+    ctx.restore();
+}
+
 function drawSplash1(){
     const g=ctx.createLinearGradient(0,0,0,H);
-    g.addColorStop(0,'#0a0a2e');g.addColorStop(1,'#1a1a3e');
+    g.addColorStop(0,'#050520');g.addColorStop(1,'#0a0a30');
     ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-    for(let i=0;i<50;i++){
-        ctx.fillStyle=`rgba(255,255,255,${0.3+Math.sin(t*1.5+i*0.7)*0.4})`;
-        ctx.fillRect((i*67+15)%W,(i*43+5)%(H*0.6),2,2);
+    for(let i=0;i<60;i++){
+        const blink=0.3+Math.sin(t*2+i*0.9)*0.4;
+        ctx.fillStyle=`rgba(255,255,255,${Math.max(0,blink)})`;
+        const sx=(i*97+10)%W,sy=(i*53+5)%(H*0.5);
+        ctx.fillRect(sx,sy,1.5,1.5);
     }
-    ctx.fillStyle='#f0c27a';ctx.font='bold 60px sans-serif';ctx.textAlign='center';
-    ctx.fillText('X',W/2,H/2-50);
-    ctx.fillStyle='rgba(255,255,255,0.15)';
-    ctx.beginPath();ctx.moveTo(W/2-60,H/2-10);ctx.lineTo(W/2,H/2-90);ctx.lineTo(W/2+60,H/2-10);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(W/2-40,H/2-5);ctx.lineTo(W/2+10,H/2-55);ctx.lineTo(W/2+80,H/2-5);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#f0c27a';ctx.font='bold 18px sans-serif';ctx.fillText('presents...',W/2,H/2+30);
-    ctx.fillStyle='rgba(255,255,255,'+(0.5+Math.sin(t*3)*0.4)+')';ctx.font='15px sans-serif';ctx.fillText('[ клик ]',W/2,H/2+80);
+    ctx.fillStyle='rgba(255,255,255,0.06)';
+    ctx.beginPath();ctx.moveTo(W*0.2,H);ctx.lineTo(W*0.35,H*0.35);ctx.lineTo(W*0.55,H*0.5);ctx.lineTo(W*0.7,H*0.25);ctx.lineTo(W*0.85,H);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.03)';
+    ctx.beginPath();ctx.moveTo(W*0.05,H);ctx.lineTo(W*0.25,H*0.45);ctx.lineTo(W*0.4,H*0.55);ctx.lineTo(W*0.5,H*0.35);ctx.lineTo(W*0.65,H*0.5);ctx.lineTo(W*0.8,H*0.3);ctx.lineTo(W*0.95,H);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f0c27a';ctx.font='bold 22px sans-serif';ctx.textAlign='center';
+    ctx.fillText(' скальный клуб ',W/2,H*0.35);
+    ctx.strokeStyle='#f0c27a';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(W/2-90,H*0.35+8);ctx.lineTo(W/2+90,H*0.35+8);ctx.stroke();
+    ctx.fillStyle=`rgba(255,255,255,${0.5+Math.sin(t*3)*0.4})`;ctx.font='14px sans-serif';
+    ctx.fillText('[ КЛИК ]',W/2,H*0.85);
 }
 
 function drawSplash2(){
-    ctx.fillStyle='#1a0a0a';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#e74c3c';ctx.font='bold 56px sans-serif';ctx.textAlign='center';
-    ctx.fillText('СКАЛОЛАЗ',W/2,H/2-30);
-    ctx.fillStyle='#c0392b';ctx.font='bold 20px sans-serif';ctx.fillText('Карабкайся. Выживай. Спасай.',W/2,H/2+20);
-    ctx.fillStyle='rgba(255,255,255,'+(0.5+Math.sin(t*3)*0.4)+')';ctx.font='15px sans-serif';ctx.fillText('[ клик ]',W/2,H/2+80);
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#1c0808');g.addColorStop(0.5,'#2a1010');g.addColorStop(1,'#0a0a1a');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#c0392b';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(60,H*0.3);ctx.lineTo(W/2,H*0.12);ctx.lineTo(W-60,H*0.3);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(100,H*0.32);ctx.lineTo(W/2,H*0.18);ctx.lineTo(W-100,H*0.32);ctx.stroke();
+    ctx.fillStyle='#c0392b';ctx.font='bold 64px sans-serif';ctx.textAlign='center';
+    ctx.fillText('СКАЛО',W/2+2,H/2+2);
+    ctx.fillStyle='#e74c3c';ctx.fillText('СКАЛО',W/2,H/2);
+    ctx.fillStyle='#c0392b';ctx.font='bold 64px sans-serif';
+    ctx.fillText('ЛАЗ',W/2+2,H/2+64+2);
+    ctx.fillStyle='#e74c3c';ctx.fillText('ЛАЗ',W/2,H/2+64);
+    ctx.strokeStyle='#c0392b';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(W/2-120,H/2-20);ctx.lineTo(W/2-160,H/2-20);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(W/2+120,H/2-20);ctx.lineTo(W/2+160,H/2-20);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(W/2-120,H/2+84);ctx.lineTo(W/2-160,H/2+84);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(W/2+120,H/2+84);ctx.lineTo(W/2+160,H/2+84);ctx.stroke();
+    ctx.fillStyle='#aaa';ctx.font='italic 18px sans-serif';
+    ctx.fillText('Карабкайся. Выживай. Спасай.',W/2,H/2+115);
+    ctx.fillStyle=`rgba(255,255,255,${0.5+Math.sin(t*3)*0.4})`;ctx.font='14px sans-serif';
+    ctx.fillText('[ КЛИК ]',W/2,H*0.88);
 }
 
 function drawSplash3(){
-    drawRock();
-    ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#f0c27a';ctx.font='bold 22px sans-serif';ctx.textAlign='center';
-    ctx.fillText('На вершине скалы',W/2,H/2-80);
-    ctx.fillText('ждёт приключение...',W/2,H/2-50);
-    ctx.fillStyle='#aaa';ctx.font='16px sans-serif';
-    ctx.fillText('Нажимайте на камни чтобы карабкаться',W/2,H/2+10);
-    ctx.fillText('Золотые камни дают верёвку',W/2,H/2+35);
-    ctx.fillText('Верёвка спасает от падения',W/2,H/2+60);
-    ctx.fillStyle='rgba(255,255,255,'+(0.4+Math.sin(t*3)*0.3)+')';ctx.font='13px sans-serif';
-    ctx.fillText('[ клик — начать ]',W/2,H/2+120);
+    const skyG=ctx.createLinearGradient(0,0,0,H);
+    skyG.addColorStop(0,'#1a2a4a');skyG.addColorStop(0.4,'#4a3a2a');skyG.addColorStop(1,'#2a1a0a');
+    ctx.fillStyle=skyG;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,200,100,0.15)';
+    ctx.beginPath();ctx.arc(W*0.7,100,50,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,200,100,0.3)';
+    ctx.beginPath();ctx.arc(W*0.7,100,30,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.07)';
+    ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W*0.15,H*0.35);ctx.lineTo(W*0.35,H*0.5);ctx.lineTo(W*0.5,H*0.15);ctx.lineTo(W*0.65,H*0.4);ctx.lineTo(W*0.8,H*0.2);ctx.lineTo(W,H*0.45);ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(100,70,50,0.5)';
+    ctx.beginPath();ctx.moveTo(W*0.3,H);ctx.lineTo(W*0.35,H*0.55);ctx.lineTo(W*0.45,H*0.45);ctx.lineTo(W*0.55,H*0.5);ctx.lineTo(W*0.6,H*0.38);ctx.lineTo(W*0.65,H*0.55);ctx.lineTo(W*0.7,H);ctx.closePath();ctx.fill();
+    drawMiniKitten(W/2,H*0.28,2.2);
+    ctx.fillStyle='rgba(255,50,50,'+(0.7+Math.sin(t*4)*0.3)+')';ctx.font='bold 18px sans-serif';ctx.textAlign='center';
+    ctx.fillText('мррррр!!!',W/2,H*0.18);
+    ctx.fillStyle='#f0c27a';ctx.font='bold 24px sans-serif';
+    ctx.fillText('На вершине горы',W/2,H*0.5);
+    ctx.fillText('застрял котёнок!',W/2,H*0.5+32);
+    ctx.fillStyle='#ccc';ctx.font='17px sans-serif';
+    ctx.fillText('Он зовёт тебя на помощь...',W/2,H*0.5+70);
+    ctx.fillStyle=`rgba(255,255,255,${0.5+Math.sin(t*3)*0.4})`;ctx.font='15px sans-serif';
+    ctx.fillText('[ КЛИК — спасти котёнка ]',W/2,H*0.88);
 }
 
 function drawMenu(){
-    drawRock();
-    ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(0,0,W,H);
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#0f0c29');g.addColorStop(0.4,'#302b63');g.addColorStop(1,'#24243e');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    for(let i=0;i<20;i++){
+        ctx.fillStyle=`rgba(255,255,255,${0.15+Math.sin(t*1.5+i)*0.15})`;
+        ctx.fillRect((i*73+20)%W,(i*41+10)%(H*0.25),1.5,1.5);
+    }
+    ctx.fillStyle='rgba(255,255,255,0.05)';
+    ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W*0.15,H*0.4);ctx.lineTo(W*0.3,H*0.5);ctx.lineTo(W*0.45,H*0.2);ctx.lineTo(W*0.6,H*0.35);ctx.lineTo(W*0.8,H*0.15);ctx.lineTo(W,H*0.4);ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(100,70,50,0.3)';
+    ctx.beginPath();ctx.moveTo(W*0.2,H);ctx.lineTo(W*0.3,H*0.5);ctx.lineTo(W*0.42,H*0.4);ctx.lineTo(W*0.55,H*0.35);ctx.lineTo(W*0.65,H*0.45);ctx.lineTo(W*0.75,H*0.3);ctx.lineTo(W*0.8,H);ctx.closePath();ctx.fill();
     ctx.fillStyle='#e8c547';ctx.font='bold 48px sans-serif';ctx.textAlign='center';
-    ctx.fillText('СКАЛОЛАЗ',W/2,H/2-80);
-    ctx.fillStyle='#aaa';ctx.font='20px sans-serif';ctx.fillText('Доберитесь до вершины!',W/2,H/2-30);
-    ctx.fillStyle='#888';ctx.font='16px sans-serif';
-    ctx.fillText('Нажимайте на камни, чтобы карабкаться',W/2,H/2+20);
-    ctx.fillText('Золотые камни дают верёвку',W/2,H/2+45);
-    ctx.fillText('Верёвка спасает от падения',W/2,H/2+70);
-    ctx.fillStyle='#fff';ctx.font='bold 22px sans-serif';
-    const p=1+Math.sin(t*4)*0.1;ctx.save();ctx.translate(W/2,H/2+130);ctx.scale(p,p);
-    ctx.fillText('[ НАЧАТЬ ]',0,0);ctx.restore();
-    if(highScore>0){ctx.fillStyle='#e8c547';ctx.font='16px sans-serif';ctx.fillText(`Рекорд: ${highScore}`,W/2,H/2+170);}
+    ctx.fillText('СКАЛОЛАЗ',W/2,H*0.28);
+    ctx.strokeStyle='#e8c547';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(W/2-100,H*0.28+12);ctx.lineTo(W/2+100,H*0.28+12);ctx.stroke();
+    drawMiniKitten(W/2,H*0.45,1.5);
+    ctx.fillStyle='#f0c27a';ctx.font='16px sans-serif';
+    ctx.fillText('Помоги добраться до котёнка!',W/2,H*0.58);
+    ctx.fillStyle='#888';ctx.font='14px sans-serif';
+    ctx.fillText('Кликай на камни чтобы карабкаться',W/2,H*0.64);
+    ctx.fillText('Золотые камни дают верёвку',W/2,H*0.68);
+    ctx.fillText('Верёвка спасает от падения',W/2,H*0.72);
+    ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';
+    const p=1+Math.sin(t*4)*0.08;
+    ctx.save();ctx.translate(W/2,H*0.82);ctx.scale(p,p);
+    ctx.fillText('[ НАЧАТЬ ПОХОД ]',0,0);ctx.restore();
+    if(highScore>0){ctx.fillStyle='#e8c547';ctx.font='14px sans-serif';ctx.fillText(`Рекорд: ${highScore}`,W/2,H*0.9);}
 }
 
 function drawStory(){
-    drawRock();ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#f0c27a';ctx.font='bold 28px sans-serif';ctx.textAlign='center';
-    ctx.fillText('На вершине горы',W/2,H/2-60);
-    ctx.fillText('ждёт приключение...',W/2,H/2-25);
-    ctx.fillStyle='#aaa';ctx.font='20px sans-serif';
-    ctx.fillText('Нажимайте на камни чтобы карабкаться',W/2,H/2+30);
-    ctx.fillText('Золотые камни дают верёвку',W/2,H/2+55);
-    ctx.fillText('Верёвка спасает от падения',W/2,H/2+80);
-    ctx.fillStyle='rgba(255,255,255,'+(0.4+Math.sin(t*3)*0.3)+')';ctx.font='13px sans-serif';
-    ctx.fillText('[ клик — играть ]',W/2,H/2+140);
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#1a2a4a');g.addColorStop(0.3,'#3a2a1a');g.addColorStop(1,'#1a0a0a');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,0.04)';
+    ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W*0.2,H*0.3);ctx.lineTo(W*0.4,H*0.45);ctx.lineTo(W*0.55,H*0.15);ctx.lineTo(W*0.7,H*0.35);ctx.lineTo(W*0.9,H*0.1);ctx.lineTo(W,H*0.3);ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(120,80,50,0.4)';
+    ctx.beginPath();ctx.moveTo(W*0.25,H);ctx.lineTo(W*0.32,H*0.45);ctx.lineTo(W*0.45,H*0.35);ctx.lineTo(W*0.55,H*0.3);ctx.lineTo(W*0.65,H*0.4);ctx.lineTo(W*0.75,H*0.25);ctx.lineTo(W*0.8,H);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#e8c547';ctx.lineWidth=2;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(W/2,H*0.75);ctx.lineTo(W/2,H*0.35);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#e8c547';ctx.beginPath();ctx.arc(W/2,H*0.75,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#c0392b';ctx.fillRect(W/2-5,H*0.7,10,14);
+    ctx.fillStyle='#f0c27a';ctx.beginPath();ctx.arc(W/2,H*0.67,5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#f39c12';ctx.beginPath();ctx.arc(W/2,H*0.66,6,Math.PI,0);ctx.fill();
+    drawMiniKitten(W/2,H*0.22,1.8);
+    ctx.fillStyle=`rgba(255,50,50,${0.6+Math.sin(t*4)*0.3})`;ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+    ctx.fillText('мяу! мяу!',W/2+20,H*0.13);
+    ctx.fillStyle='#f0c27a';ctx.font='bold 26px sans-serif';
+    ctx.fillText('Инструкция:',W/2,H*0.45);
+    ctx.fillStyle='#ccc';ctx.font='18px sans-serif';
+    ctx.fillText('Кликай на камни вверх',W/2,H*0.51);
+    ctx.fillText('Золотые = верёвка (R)',W/2,H*0.56);
+    ctx.fillText('Без верёвки — упадёшь!',W/2,H*0.61);
+    ctx.fillStyle=`rgba(255,255,255,${0.5+Math.sin(t*3)*0.4})`;ctx.font='bold 16px sans-serif';
+    ctx.fillText('[ КЛИК — ВПЕРЁД! ]',W/2,H*0.92);
 }
 
 function drawWin(){
