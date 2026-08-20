@@ -201,21 +201,24 @@ function drawSplash1(){
     g.addColorStop(0,'#0a0a2e');g.addColorStop(1,'#1a1a3e');
     ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     for(let i=0;i<50;i++){
-        ctx.fillStyle=`rgba(255,255,255,${0.2+Math.sin(t*1.5+i*0.7)*0.3})`;
+        ctx.fillStyle=`rgba(255,255,255,${0.3+Math.sin(t*1.5+i*0.7)*0.4})`;
         ctx.fillRect((i*67+15)%W,(i*43+5)%(H*0.6),2,2);
     }
-    ctx.fillStyle='rgba(255,255,255,0.08)';ctx.font='bold 80px sans-serif';ctx.textAlign='center';
-    ctx.fillText('⛰',W/2,H/2-30);
+    ctx.fillStyle='#f0c27a';ctx.font='bold 60px sans-serif';ctx.textAlign='center';
+    ctx.fillText('X',W/2,H/2-50);
+    ctx.fillStyle='rgba(255,255,255,0.15)';
+    ctx.beginPath();ctx.moveTo(W/2-60,H/2-10);ctx.lineTo(W/2,H/2-90);ctx.lineTo(W/2+60,H/2-10);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(W/2-40,H/2-5);ctx.lineTo(W/2+10,H/2-55);ctx.lineTo(W/2+80,H/2-5);ctx.closePath();ctx.fill();
     ctx.fillStyle='#f0c27a';ctx.font='bold 18px sans-serif';ctx.fillText('presents...',W/2,H/2+30);
-    ctx.fillStyle='rgba(255,255,255,'+(0.4+Math.sin(t*3)*0.3)+')';ctx.font='13px sans-serif';ctx.fillText('[ клик ]',W/2,H/2+70);
+    ctx.fillStyle='rgba(255,255,255,'+(0.5+Math.sin(t*3)*0.4)+')';ctx.font='15px sans-serif';ctx.fillText('[ клик ]',W/2,H/2+80);
 }
 
 function drawSplash2(){
     ctx.fillStyle='#1a0a0a';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#e74c3c';ctx.font='bold 52px sans-serif';ctx.textAlign='center';
+    ctx.fillStyle='#e74c3c';ctx.font='bold 56px sans-serif';ctx.textAlign='center';
     ctx.fillText('СКАЛОЛАЗ',W/2,H/2-30);
-    ctx.fillStyle='#c0392b';ctx.font='18px sans-serif';ctx.fillText('Карабкайся. Выживай. Спасай.',W/2,H/2+20);
-    ctx.fillStyle='rgba(255,255,255,'+(0.4+Math.sin(t*3)*0.3)+')';ctx.font='13px sans-serif';ctx.fillText('[ клик ]',W/2,H/2+70);
+    ctx.fillStyle='#c0392b';ctx.font='bold 20px sans-serif';ctx.fillText('Карабкайся. Выживай. Спасай.',W/2,H/2+20);
+    ctx.fillStyle='rgba(255,255,255,'+(0.5+Math.sin(t*3)*0.4)+')';ctx.font='15px sans-serif';ctx.fillText('[ клик ]',W/2,H/2+80);
 }
 
 function drawSplash3(){
