@@ -4,546 +4,315 @@
 <meta charset="UTF-8">
 <title>Скалолаз</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: #1a1a2e; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: 'Segoe UI', sans-serif; overflow: hidden; }
-canvas { border-radius: 8px; box-shadow: 0 0 40px rgba(0,0,0,0.5); }
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a2e;display:flex;justify-content:center;align-items:center;height:100vh;font-family:'Segoe UI',sans-serif;overflow:hidden}
+canvas{border-radius:8px;box-shadow:0 0 40px rgba(0,0,0,0.5)}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-canvas.width = 480;
-canvas.height = 720;
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+canvas.width=480;canvas.height=720;
+const W=canvas.width,H=canvas.height;
 
-const W = canvas.width;
-const H = canvas.height;
+let t=0,gameState='splash1',score=0,highScore=0,shakeAmount=0;
+let fade=0,fadeDir=0,fadeNext='';
 
-let gameState = 'menu'; // menu, play, win, fall
-let score = 0;
-let highScore = 0;
-let fallTimer = 0;
-let shakeAmount = 0;
+const climber={x:W/2,y:H-80,targetX:0,targetY:0,moving:false,ropeAttached:false,ropeX:0,ropeY:0,handUp:false,anim:0,currentHold:-1};
+const holds=[];const ropes=[];let lastRopeHold=-1;
 
-// Climber
-const climber = { x: W / 2, y: H - 80, targetX: 0, targetY: 0, moving: false, ropeAttached: false, ropeX: 0, ropeY: 0, handUp: false, anim: 0 };
+function fadeTo(next){fadeDir=1;fadeNext=next;}
 
-// Generate holds on the rock
-const holds = [];
-const ropes = [];
-let lastRopeHold = -1;
-
-function generateHolds() {
-    holds.length = 0;
-    ropes.length = 0;
-    lastRopeHold = -1;
-
-    const holdImages = ['circle', 'rect', 'triangle'];
-
-    for (let row = 0; row < 12; row++) {
-        const count = 2 + Math.floor(Math.random() * 2);
-        for (let i = 0; i < count; i++) {
-            const x = 80 + Math.random() * (W - 160);
-            const y = H - 160 - row * 55 + (Math.random() - 0.5) * 20;
+function generateHolds(){
+    holds.length=0;ropes.length=0;lastRopeHold=-1;
+    const holdImages=['circle','rect','triangle'];
+    for(let row=0;row<12;row++){
+        const count=2+Math.floor(Math.random()*2);
+        for(let i=0;i<count;i++){
             holds.push({
-                x, y,
-                type: holdImages[Math.floor(Math.random() * holdImages.length)],
-                w: 24 + Math.random() * 16,
-                h: 14 + Math.random() * 10,
-                color: `hsl(${20 + Math.random() * 30}, ${40 + Math.random() * 20}%, ${35 + Math.random() * 15}%)`,
-                hasRope: false,
-                reached: false
+                x:80+Math.random()*(W-160),y:H-160-row*55+(Math.random()-0.5)*20,
+                type:holdImages[Math.floor(Math.random()*3)],
+                w:24+Math.random()*16,h:14+Math.random()*10,
+                color:`hsl(${20+Math.random()*30},${40+Math.random()*20}%,${35+Math.random()*15}%)`,
+                hasRope:false,reached:false
             });
         }
     }
-
-    // Place ropes on some holds
-    for (let i = 0; i < holds.length; i++) {
-        if (Math.random() < 0.25 && i > 2) {
-            holds[i].hasRope = true;
-        }
-    }
-
-    // Start hold
-    holds.push({ x: W / 2, y: H - 80, type: 'rect', w: 40, h: 16, color: '#7a6', hasRope: true, reached: true });
+    for(let i=0;i<holds.length;i++){if(Math.random()<0.25&&i>2)holds[i].hasRope=true;}
+    holds.push({x:W/2,y:H-80,type:'rect',w:40,h:16,color:'#7a6',hasRope:true,reached:true});
 }
 
-function resetGame() {
-    climber.x = W / 2;
-    climber.y = H - 80;
-    climber.targetX = climber.x;
-    climber.targetY = climber.y;
-    climber.moving = false;
-    climber.ropeAttached = false;
-    climber.handUp = false;
-    climber.anim = 0;
-    score = 0;
-    fallTimer = 0;
-    shakeAmount = 0;
-    generateHolds();
+function resetGame(){
+    climber.x=W/2;climber.y=H-80;climber.targetX=climber.x;climber.targetY=climber.y;
+    climber.moving=false;climber.ropeAttached=false;climber.handUp=false;climber.anim=0;
+    score=0;shakeAmount=0;generateHolds();
 }
 
-function dist(a, b) {
-    return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
+function dist(a,b){return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2)}
+
+function moveToHold(index){
+    const hold=holds[index];if(dist(climber,hold)>150)return;
+    climber.targetX=hold.x;climber.targetY=hold.y-20;climber.moving=true;climber.currentHold=index;
+    if(hold.hasRope){climber.ropeAttached=true;climber.ropeX=hold.x;climber.ropeY=hold.y;}
 }
 
-function moveToHold(index) {
-    const hold = holds[index];
-    const d = dist(climber, hold);
-    if (d > 150) return; // too far
-
-    climber.targetX = hold.x;
-    climber.targetY = hold.y - 20;
-    climber.moving = true;
-    climber.currentHold = index;
-
-    if (hold.hasRope) {
-        climber.ropeAttached = true;
-        climber.ropeX = hold.x;
-        climber.ropeY = hold.y;
+function findNearestHold(mx,my){
+    let best=-1,minD=Infinity;
+    for(let i=0;i<holds.length;i++){
+        const d=Math.sqrt((holds[i].x-mx)**2+(holds[i].y-my)**2);
+        if(d<60&&d<minD){minD=d;best=i;}
     }
+    return best;
 }
 
-function findNearestHold(mx, my) {
-    let nearest = -1;
-    let minD = Infinity;
-    for (let i = 0; i < holds.length; i++) {
-        const d = Math.sqrt((holds[i].x - mx) ** 2 + (holds[i].y - my) ** 2);
-        if (d < 60 && d < minD) {
-            minD = d;
-            nearest = i;
-        }
-    }
-    return nearest;
-}
+canvas.addEventListener('click',e=>{
+    if(fadeDir!==0)return;
+    const rect=canvas.getBoundingClientRect();
+    const mx=(e.clientX-rect.left)*(W/rect.width);
+    const my=(e.clientY-rect.top)*(H/rect.height);
 
-canvas.addEventListener('click', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const mx = (e.clientX - rect.left) * (W / rect.width);
-    const my = (e.clientY - rect.top) * (H / rect.height);
+    if(gameState==='splash1'){fadeTo('splash2');return;}
+    if(gameState==='splash2'){fadeTo('splash3');return;}
+    if(gameState==='splash3'){fadeTo('menu');return;}
+    if(gameState==='menu'){fadeTo('story');return;}
+    if(gameState==='story'){fadeTo('play');resetGame();return;}
 
-    if (gameState === 'menu') {
-        gameState = 'play';
-        resetGame();
-        return;
+    if(gameState==='win'||gameState==='fall'){
+        if(mx>W/2-80&&mx<W/2+80&&my>H-100&&my<H-60){fadeTo('menu');return;}
+        fadeTo('play');resetGame();return;
     }
 
-    if (gameState === 'win' || gameState === 'fall') {
-        gameState = 'play';
-        resetGame();
-        return;
-    }
-
-    if (gameState === 'play' && !climber.moving) {
-        const idx = findNearestHold(mx, my);
-        if (idx !== -1) {
-            moveToHold(idx);
-        }
+    if(gameState==='play'&&!climber.moving){
+        const idx=findNearestHold(mx,my);if(idx!==-1)moveToHold(idx);
     }
 });
 
-function update() {
-    if (gameState !== 'play') return;
+function update(){
+    t+=0.016;
+    if(shakeAmount>0){shakeAmount*=0.9;if(shakeAmount<0.5)shakeAmount=0;}
+    if(fadeDir===1){fade=Math.min(1,fade+0.04);if(fade>=1){gameState=fadeNext;fadeDir=-1;}}
+    else if(fadeDir===-1){fade=Math.max(0,fade-0.04);if(fade<=0)fadeDir=0;}
 
-    climber.anim += 0.1;
-
-    if (climber.moving) {
-        const dx = climber.targetX - climber.x;
-        const dy = climber.targetY - climber.y;
-        const speed = 4;
-        if (Math.abs(dx) < speed && Math.abs(dy) < speed) {
-            climber.x = climber.targetX;
-            climber.y = climber.targetY;
-            climber.moving = false;
-
-            const hold = holds[climber.currentHold];
-            if (!hold.reached) {
-                hold.reached = true;
-                score += hold.hasRope ? 15 : 10;
-                if (hold.hasRope) {
-                    lastRopeHold = climber.currentHold;
-                }
-            }
-
-            // Check win
-            if (climber.y < 100) {
-                gameState = 'win';
-                if (score > highScore) highScore = score;
-            }
-        } else {
-            climber.x += dx * 0.08;
-            climber.y += dy * 0.08;
-        }
+    if(gameState!=='play')return;
+    climber.anim+=0.1;
+    if(climber.moving){
+        const dx=climber.targetX-climber.x,dy=climber.targetY-climber.y;
+        if(Math.abs(dx)<4&&Math.abs(dy)<4){
+            climber.x=climber.targetX;climber.y=climber.targetY;climber.moving=false;
+            const hold=holds[climber.currentHold];
+            if(!hold.reached){hold.reached=true;score+=hold.hasRope?15:10;if(hold.hasRope)lastRopeHold=climber.currentHold;}
+            if(climber.y<100){gameState='win';if(score>highScore)highScore=score;}
+        } else {climber.x+=dx*0.08;climber.y+=dy*0.08;}
     }
 }
 
-function drawRock() {
-    // Background gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#0f0c29');
-    grad.addColorStop(0.5, '#302b63');
-    grad.addColorStop(1, '#24243e');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+// ======= ИГРОВОЕ ПОЛЕ — ОРИГИНАЛ =======
 
-    // Stars
-    for (let i = 0; i < 30; i++) {
-        ctx.fillStyle = `rgba(255,255,255,${0.3 + Math.sin(Date.now() * 0.001 + i) * 0.3})`;
-        ctx.fillRect((i * 73 + 20) % W, (i * 41 + 10) % (H * 0.3), 2, 2);
+function drawRock(){
+    const grad=ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0,'#0f0c29');grad.addColorStop(0.5,'#302b63');grad.addColorStop(1,'#24243e');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+    for(let i=0;i<30;i++){
+        ctx.fillStyle=`rgba(255,255,255,${0.3+Math.sin(t*2+i)*0.3})`;
+        ctx.fillRect((i*73+20)%W,(i*41+10)%(H*0.3),2,2);
     }
-
-    // Rock face
-    const rockGrad = ctx.createLinearGradient(60, 0, W - 60, 0);
-    rockGrad.addColorStop(0, '#4a3728');
-    rockGrad.addColorStop(0.5, '#6b4f3a');
-    rockGrad.addColorStop(1, '#4a3728');
-
-    ctx.beginPath();
-    ctx.moveTo(40, H);
-    ctx.lineTo(30, H * 0.3);
-    ctx.quadraticCurveTo(W / 2, 0, W - 30, H * 0.3);
-    ctx.lineTo(W - 40, H);
-    ctx.closePath();
-    ctx.fillStyle = rockGrad;
-    ctx.fill();
-
-    // Rock texture
-    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 20; i++) {
-        const y1 = 100 + i * 35;
-        ctx.beginPath();
-        ctx.moveTo(60 + Math.sin(i) * 20, y1);
-        ctx.quadraticCurveTo(W / 2, y1 + 10, W - 60 + Math.cos(i) * 20, y1);
-        ctx.stroke();
+    const rg=ctx.createLinearGradient(60,0,W-60,0);
+    rg.addColorStop(0,'#4a3728');rg.addColorStop(0.5,'#6b4f3a');rg.addColorStop(1,'#4a3728');
+    ctx.beginPath();ctx.moveTo(40,H);ctx.lineTo(30,H*0.3);
+    ctx.quadraticCurveTo(W/2,0,W-30,H*0.3);ctx.lineTo(W-40,H);ctx.closePath();
+    ctx.fillStyle=rg;ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.15)';ctx.lineWidth=1;
+    for(let i=0;i<20;i++){
+        const y1=100+i*35;ctx.beginPath();
+        ctx.moveTo(60+Math.sin(i)*20,y1);ctx.quadraticCurveTo(W/2,y1+10,W-60+Math.cos(i)*20,y1);ctx.stroke();
     }
-
-    // Side edges
-    ctx.strokeStyle = '#3a2a1a';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(40, H);
-    ctx.lineTo(30, H * 0.3);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(W - 40, H);
-    ctx.lineTo(W - 30, H * 0.3);
-    ctx.stroke();
+    ctx.strokeStyle='#3a2a1a';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(40,H);ctx.lineTo(30,H*0.3);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(W-40,H);ctx.lineTo(W-30,H*0.3);ctx.stroke();
 }
 
-function drawRopes() {
-    for (const hold of holds) {
-        if (hold.hasRope && hold.reached) {
-            // Draw rope from hold upward
-            ctx.strokeStyle = '#d4a438';
-            ctx.lineWidth = 3;
-            ctx.setLineDash([6, 3]);
-            ctx.beginPath();
-            ctx.moveTo(hold.x, hold.y);
-            ctx.lineTo(hold.x + Math.sin(hold.y * 0.01) * 10, hold.y - 80);
-            ctx.stroke();
+function drawRopes(){
+    for(const hold of holds){
+        if(hold.hasRope&&hold.reached){
+            ctx.strokeStyle='#d4a438';ctx.lineWidth=3;ctx.setLineDash([6,3]);
+            ctx.beginPath();ctx.moveTo(hold.x,hold.y);ctx.lineTo(hold.x+Math.sin(hold.y*0.01)*10,hold.y-80);ctx.stroke();
             ctx.setLineDash([]);
         }
     }
-
-    // Climber's rope
-    if (climber.ropeAttached && !climber.moving) {
-        ctx.strokeStyle = '#e8c547';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(climber.x, climber.y);
-        ctx.lineTo(climber.ropeX, climber.ropeY);
-        ctx.stroke();
-
-        // Rope knot at hold
-        ctx.fillStyle = '#e8c547';
-        ctx.beginPath();
-        ctx.arc(climber.ropeX, climber.ropeY, 4, 0, Math.PI * 2);
-        ctx.fill();
+    if(climber.ropeAttached&&!climber.moving){
+        ctx.strokeStyle='#e8c547';ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.moveTo(climber.x,climber.y);ctx.lineTo(climber.ropeX,climber.ropeY);ctx.stroke();
+        ctx.fillStyle='#e8c547';ctx.beginPath();ctx.arc(climber.ropeX,climber.ropeY,4,0,Math.PI*2);ctx.fill();
     }
 }
 
-function drawHolds() {
-    for (let i = 0; i < holds.length; i++) {
-        const h = holds[i];
-        ctx.save();
-        ctx.translate(h.x, h.y);
-
-        // Glow for rope holds
-        if (h.hasRope && !h.reached) {
-            ctx.shadowColor = '#ffd700';
-            ctx.shadowBlur = 10 + Math.sin(Date.now() * 0.005) * 5;
-        }
-
-        ctx.fillStyle = h.hasRope ? '#e8a030' : h.color;
-        ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-        ctx.lineWidth = 2;
-
-        if (h.type === 'circle') {
-            ctx.beginPath();
-            ctx.ellipse(0, 0, h.w / 2, h.h / 2, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-        } else if (h.type === 'rect') {
-            ctx.beginPath();
-            ctx.roundRect(-h.w / 2, -h.h / 2, h.w, h.h, 4);
-            ctx.fill();
-            ctx.stroke();
-        } else {
-            ctx.beginPath();
-            ctx.moveTo(0, -h.h / 2);
-            ctx.lineTo(h.w / 2, h.h / 2);
-            ctx.lineTo(-h.w / 2, h.h / 2);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-        }
-
-        // Rope icon on hold
-        if (h.hasRope && !h.reached) {
-            ctx.fillStyle = '#fff';
-            ctx.font = '12px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('R', 0, 4);
-        }
-
+function drawHolds(){
+    for(let i=0;i<holds.length;i++){
+        const h=holds[i];ctx.save();ctx.translate(h.x,h.y);
+        if(h.hasRope&&!h.reached){ctx.shadowColor='#ffd700';ctx.shadowBlur=10+Math.sin(t*5)*5;}
+        ctx.fillStyle=h.hasRope?'#e8a030':h.color;ctx.strokeStyle='rgba(0,0,0,0.4)';ctx.lineWidth=2;
+        if(h.type==='circle'){ctx.beginPath();ctx.ellipse(0,0,h.w/2,h.h/2,0,0,Math.PI*2);ctx.fill();ctx.stroke();}
+        else if(h.type==='rect'){ctx.beginPath();ctx.roundRect(-h.w/2,-h.h/2,h.w,h.h,4);ctx.fill();ctx.stroke();}
+        else{ctx.beginPath();ctx.moveTo(0,-h.h/2);ctx.lineTo(h.w/2,h.h/2);ctx.lineTo(-h.w/2,h.h/2);ctx.closePath();ctx.fill();ctx.stroke();}
+        if(h.hasRope&&!h.reached){ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('R',0,4);}
         ctx.restore();
     }
 }
 
-function drawClimber() {
-    const x = climber.x;
-    const y = climber.y;
-    const bobble = climber.moving ? Math.sin(climber.anim * 3) * 3 : 0;
-    const armAngle = climber.moving ? Math.sin(climber.anim * 4) * 0.5 : (climber.handUp ? -0.8 : 0.3);
-
-    ctx.save();
-    ctx.translate(x, y + bobble);
-
-    // Body
-    ctx.fillStyle = '#c0392b';
-    ctx.fillRect(-6, -14, 12, 18);
-
-    // Head
-    ctx.fillStyle = '#f0c27a';
-    ctx.beginPath();
-    ctx.arc(0, -20, 8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Helmet
-    ctx.fillStyle = '#f39c12';
-    ctx.beginPath();
-    ctx.arc(0, -22, 9, Math.PI, 0);
-    ctx.fill();
-
-    // Eyes
-    ctx.fillStyle = '#2c3e50';
-    ctx.fillRect(-3, -21, 2, 2);
-    ctx.fillRect(1, -21, 2, 2);
-
-    // Arms
-    ctx.strokeStyle = '#f0c27a';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-
-    // Left arm
-    ctx.beginPath();
-    ctx.moveTo(-6, -8);
-    ctx.lineTo(-14, -8 + Math.sin(armAngle) * 10);
-    ctx.stroke();
-
-    // Right arm
-    ctx.beginPath();
-    ctx.moveTo(6, -8);
-    ctx.lineTo(14, -8 + Math.sin(-armAngle) * 10);
-    ctx.stroke();
-
-    // Legs
-    ctx.strokeStyle = '#2c3e50';
-    ctx.lineWidth = 4;
-
-    const legSwing = climber.moving ? Math.sin(climber.anim * 3) * 6 : 0;
-    ctx.beginPath();
-    ctx.moveTo(-3, 4);
-    ctx.lineTo(-5 + legSwing, 16);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(3, 4);
-    ctx.lineTo(5 - legSwing, 16);
-    ctx.stroke();
-
-    // Climbing shoes
-    ctx.fillStyle = '#2c3e50';
-    ctx.fillRect(-8 + legSwing, 14, 6, 4);
-    ctx.fillRect(2 - legSwing, 14, 6, 4);
-
+function drawClimber(){
+    const x=climber.x,y=climber.y;
+    const bobble=climber.moving?Math.sin(climber.anim*3)*3:0;
+    const armAngle=climber.moving?Math.sin(climber.anim*4)*0.5:(climber.handUp?-0.8:0.3);
+    ctx.save();ctx.translate(x,y+bobble);
+    ctx.fillStyle='#c0392b';ctx.fillRect(-6,-14,12,18);
+    ctx.fillStyle='#f0c27a';ctx.beginPath();ctx.arc(0,-20,8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#f39c12';ctx.beginPath();ctx.arc(0,-22,9,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#2c3e50';ctx.fillRect(-3,-21,2,2);ctx.fillRect(1,-21,2,2);
+    ctx.strokeStyle='#f0c27a';ctx.lineWidth=4;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-6,-8);ctx.lineTo(-14,-8+Math.sin(armAngle)*10);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(6,-8);ctx.lineTo(14,-8+Math.sin(-armAngle)*10);ctx.stroke();
+    ctx.strokeStyle='#2c3e50';ctx.lineWidth=4;
+    const legSwing=climber.moving?Math.sin(climber.anim*3)*6:0;
+    ctx.beginPath();ctx.moveTo(-3,4);ctx.lineTo(-5+legSwing,16);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(3,4);ctx.lineTo(5-legSwing,16);ctx.stroke();
+    ctx.fillStyle='#2c3e50';
+    ctx.fillRect(-8+legSwing,14,6,4);ctx.fillRect(2-legSwing,14,6,4);
     ctx.restore();
 }
 
-function drawHUD() {
-    // Score
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath();
-    ctx.roundRect(10, 10, 160, 40, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`ОЧКИ: ${score}`, 20, 36);
-
-    // Rope indicator
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath();
-    ctx.roundRect(W - 130, 10, 120, 40, 8);
-    ctx.fill();
-
-    ctx.fillStyle = climber.ropeAttached ? '#4CAF50' : '#e74c3c';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(climber.ropeAttached ? 'ВЕРЕВКА: ДА' : 'ВЕРЕВКА: НЕТ', W - 20, 36);
-
-    // Height
-    const height = Math.max(0, Math.floor((H - 80 - climber.y) / 5));
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath();
-    ctx.roundRect(W / 2 - 50, 10, 100, 40, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${height}м`, W / 2, 36);
+function drawHUD(){
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.roundRect(10,10,160,40,8);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';ctx.textAlign='left';
+    ctx.fillText(`ОЧКИ: ${score}`,20,36);
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.roundRect(W-130,10,120,40,8);ctx.fill();
+    ctx.fillStyle=climber.ropeAttached?'#4CAF50':'#e74c3c';ctx.font='bold 14px sans-serif';ctx.textAlign='right';
+    ctx.fillText(climber.ropeAttached?'ВЕРЕВКА: ДА':'ВЕРЕВКА: НЕТ',W-20,36);
+    const height=Math.max(0,Math.floor((H-80-climber.y)/5));
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.roundRect(W/2-50,10,100,40,8);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+    ctx.fillText(`${height}м`,W/2,36);
 }
 
-function drawMenu() {
+// ======= ЗАСТАВКИ =======
+
+function drawSplash1(){
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#0a0a2e');g.addColorStop(1,'#1a1a3e');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    for(let i=0;i<50;i++){
+        ctx.fillStyle=`rgba(255,255,255,${0.2+Math.sin(t*1.5+i*0.7)*0.3})`;
+        ctx.fillRect((i*67+15)%W,(i*43+5)%(H*0.6),2,2);
+    }
+    ctx.fillStyle='rgba(255,255,255,0.08)';ctx.font='bold 80px sans-serif';ctx.textAlign='center';
+    ctx.fillText('⛰',W/2,H/2-30);
+    ctx.fillStyle='#f0c27a';ctx.font='bold 18px sans-serif';ctx.fillText('presents...',W/2,H/2+30);
+    ctx.fillStyle='rgba(255,255,255,'+(0.4+Math.sin(t*3)*0.3)+')';ctx.font='13px sans-serif';ctx.fillText('[ клик ]',W/2,H/2+70);
+}
+
+function drawSplash2(){
+    ctx.fillStyle='#1a0a0a';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#e74c3c';ctx.font='bold 52px sans-serif';ctx.textAlign='center';
+    ctx.fillText('СКАЛОЛАЗ',W/2,H/2-30);
+    ctx.fillStyle='#c0392b';ctx.font='18px sans-serif';ctx.fillText('Карабкайся. Выживай. Спасай.',W/2,H/2+20);
+    ctx.fillStyle='rgba(255,255,255,'+(0.4+Math.sin(t*3)*0.3)+')';ctx.font='13px sans-serif';ctx.fillText('[ клик ]',W/2,H/2+70);
+}
+
+function drawSplash3(){
     drawRock();
-
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = '#e8c547';
-    ctx.font = 'bold 48px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('СКАЛОЛАЗ', W / 2, H / 2 - 80);
-
-    ctx.fillStyle = '#aaa';
-    ctx.font = '20px sans-serif';
-    ctx.fillText('Доберитесь до вершины!', W / 2, H / 2 - 30);
-
-    ctx.fillStyle = '#888';
-    ctx.font = '16px sans-serif';
-    ctx.fillText('Нажимайте на камни, чтобы карабкаться', W / 2, H / 2 + 20);
-    ctx.fillText('Золотые камни дают верёвку', W / 2, H / 2 + 45);
-    ctx.fillText('Верёвка спасает от падения', W / 2, H / 2 + 70);
-
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 22px sans-serif';
-    const pulse = 1 + Math.sin(Date.now() * 0.004) * 0.1;
-    ctx.save();
-    ctx.translate(W / 2, H / 2 + 130);
-    ctx.scale(pulse, pulse);
-    ctx.fillText('[ НАЧАТЬ ]', 0, 0);
-    ctx.restore();
-
-    if (highScore > 0) {
-        ctx.fillStyle = '#e8c547';
-        ctx.font = '16px sans-serif';
-        ctx.fillText(`Рекорд: ${highScore}`, W / 2, H / 2 + 170);
-    }
+    ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#f0c27a';ctx.font='bold 22px sans-serif';ctx.textAlign='center';
+    ctx.fillText('На вершине скалы',W/2,H/2-80);
+    ctx.fillText('ждёт приключение...',W/2,H/2-50);
+    ctx.fillStyle='#aaa';ctx.font='16px sans-serif';
+    ctx.fillText('Нажимайте на камни чтобы карабкаться',W/2,H/2+10);
+    ctx.fillText('Золотые камни дают верёвку',W/2,H/2+35);
+    ctx.fillText('Верёвка спасает от падения',W/2,H/2+60);
+    ctx.fillStyle='rgba(255,255,255,'+(0.4+Math.sin(t*3)*0.3)+')';ctx.font='13px sans-serif';
+    ctx.fillText('[ клик — начать ]',W/2,H/2+120);
 }
 
-function drawWin() {
-    ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = '#4CAF50';
-    ctx.font = 'bold 48px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('ВЕРШИНА!', W / 2, H / 2 - 60);
-
-    ctx.fillStyle = '#e8c547';
-    ctx.font = 'bold 32px sans-serif';
-    ctx.fillText(`ОЧКИ: ${score}`, W / 2, H / 2);
-
-    ctx.fillStyle = '#fff';
-    ctx.font = '20px sans-serif';
-    ctx.fillText('Вы покорили скалу!', W / 2, H / 2 + 50);
-
-    ctx.fillStyle = '#aaa';
-    ctx.font = '18px sans-serif';
-    const pulse = 1 + Math.sin(Date.now() * 0.004) * 0.1;
-    ctx.save();
-    ctx.translate(W / 2, H / 2 + 110);
-    ctx.scale(pulse, pulse);
-    ctx.fillText('[ ЗАНОВО ]', 0, 0);
-    ctx.restore();
-}
-
-function drawFall() {
-    ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = '#e74c3c';
-    ctx.font = 'bold 48px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('ПАДЕНИЕ!', W / 2, H / 2 - 60);
-
-    ctx.fillStyle = '#aaa';
-    ctx.font = '20px sans-serif';
-    if (climber.ropeAttached) {
-        ctx.fillText('Верёвка спасла вас!', W / 2, H / 2);
-    } else {
-        ctx.fillText('Нужна верёвка!', W / 2, H / 2);
-    }
-
-    ctx.fillStyle = '#fff';
-    ctx.font = '18px sans-serif';
-    const pulse = 1 + Math.sin(Date.now() * 0.004) * 0.1;
-    ctx.save();
-    ctx.translate(W / 2, H / 2 + 60);
-    ctx.scale(pulse, pulse);
-    ctx.fillText('[ ЗАНОВО ]', 0, 0);
-    ctx.restore();
-}
-
-function draw() {
-    ctx.clearRect(0, 0, W, H);
-
-    if (gameState === 'menu') {
-        drawMenu();
-        return;
-    }
-
-    ctx.save();
-    if (shakeAmount > 0) {
-        ctx.translate(Math.random() * shakeAmount - shakeAmount / 2, Math.random() * shakeAmount - shakeAmount / 2);
-        shakeAmount *= 0.9;
-        if (shakeAmount < 0.5) shakeAmount = 0;
-    }
-
+function drawMenu(){
     drawRock();
-    drawRopes();
-    drawHolds();
-    drawClimber();
-    drawHUD();
+    ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#e8c547';ctx.font='bold 48px sans-serif';ctx.textAlign='center';
+    ctx.fillText('СКАЛОЛАЗ',W/2,H/2-80);
+    ctx.fillStyle='#aaa';ctx.font='20px sans-serif';ctx.fillText('Доберитесь до вершины!',W/2,H/2-30);
+    ctx.fillStyle='#888';ctx.font='16px sans-serif';
+    ctx.fillText('Нажимайте на камни, чтобы карабкаться',W/2,H/2+20);
+    ctx.fillText('Золотые камни дают верёвку',W/2,H/2+45);
+    ctx.fillText('Верёвка спасает от падения',W/2,H/2+70);
+    ctx.fillStyle='#fff';ctx.font='bold 22px sans-serif';
+    const p=1+Math.sin(t*4)*0.1;ctx.save();ctx.translate(W/2,H/2+130);ctx.scale(p,p);
+    ctx.fillText('[ НАЧАТЬ ]',0,0);ctx.restore();
+    if(highScore>0){ctx.fillStyle='#e8c547';ctx.font='16px sans-serif';ctx.fillText(`Рекорд: ${highScore}`,W/2,H/2+170);}
+}
 
+function drawStory(){
+    drawRock();ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#f0c27a';ctx.font='bold 28px sans-serif';ctx.textAlign='center';
+    ctx.fillText('На вершине горы',W/2,H/2-60);
+    ctx.fillText('ждёт приключение...',W/2,H/2-25);
+    ctx.fillStyle='#aaa';ctx.font='20px sans-serif';
+    ctx.fillText('Нажимайте на камни чтобы карабкаться',W/2,H/2+30);
+    ctx.fillText('Золотые камни дают верёвку',W/2,H/2+55);
+    ctx.fillText('Верёвка спасает от падения',W/2,H/2+80);
+    ctx.fillStyle='rgba(255,255,255,'+(0.4+Math.sin(t*3)*0.3)+')';ctx.font='13px sans-serif';
+    ctx.fillText('[ клик — играть ]',W/2,H/2+140);
+}
+
+function drawWin(){
+    ctx.fillStyle='rgba(0,0,0,0.7)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#4CAF50';ctx.font='bold 48px sans-serif';ctx.textAlign='center';
+    ctx.fillText('ВЕРШИНА!',W/2,H/2-80);
+    ctx.fillStyle='#e8c547';ctx.font='bold 32px sans-serif';ctx.fillText(`ОЧКИ: ${score}`,W/2,H/2-20);
+    ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.fillText('Вы покорили скалу!',W/2,H/2+30);
+    ctx.fillStyle='rgba(255,255,255,'+(0.6+Math.sin(t*3)*0.3)+')';ctx.font='bold 16px sans-serif';
+    ctx.fillText('[ ЗАНОВО ]',W/2,H/2+80);
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.roundRect(W/2-80,H-100,160,40,8);ctx.fill();
+    ctx.fillStyle='#999';ctx.font='bold 14px sans-serif';ctx.fillText('ВЫХОД В МЕНЮ',W/2,H-75);
+}
+
+function drawFall(){
+    ctx.fillStyle='rgba(0,0,0,0.7)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#e74c3c';ctx.font='bold 48px sans-serif';ctx.textAlign='center';
+    ctx.fillText('ПАДЕНИЕ!',W/2,H/2-60);
+    ctx.fillStyle='#aaa';ctx.font='20px sans-serif';
+    ctx.fillText(climber.ropeAttached?'Верёвка спасла вас!':'Нужна верёвка!',W/2,H/2);
+    ctx.fillStyle='rgba(255,255,255,'+(0.6+Math.sin(t*3)*0.3)+')';ctx.font='bold 16px sans-serif';
+    ctx.fillText('[ ПОВТОРИТЬ ]',W/2,H/2+60);
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.roundRect(W/2-80,H-100,160,40,8);ctx.fill();
+    ctx.fillStyle='#999';ctx.font='bold 14px sans-serif';ctx.fillText('ВЫХОД В МЕНЮ',W/2,H-75);
+}
+
+function drawFade(){
+    if(fade<=0)return;
+    ctx.fillStyle=`rgba(0,0,0,${fade})`;ctx.fillRect(0,0,W,H);
+}
+
+// ======= MAIN =======
+
+function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.save();
+    if(shakeAmount>0)ctx.translate(Math.random()*shakeAmount-shakeAmount/2,Math.random()*shakeAmount-shakeAmount/2);
+
+    switch(gameState){
+        case'splash1':drawSplash1();break;
+        case'splash2':drawSplash2();break;
+        case'splash3':drawSplash3();break;
+        case'menu':drawMenu();break;
+        case'story':drawStory();break;
+        case'play':drawRock();drawRopes();drawHolds();drawClimber();drawHUD();break;
+        case'win':drawRock();drawRopes();drawHolds();drawClimber();drawHUD();drawWin();break;
+        case'fall':drawRock();drawRopes();drawHolds();drawClimber();drawHUD();drawFall();break;
+    }
     ctx.restore();
-
-    if (gameState === 'win') drawWin();
-    if (gameState === 'fall') drawFall();
+    drawFade();
 }
 
-function gameLoop() {
-    update();
-    draw();
-    requestAnimationFrame(gameLoop);
-}
-
-resetGame();
-gameLoop();
+function loop(){update();draw();requestAnimationFrame(loop);}
+loop();
 </script>
 </body>
 </html>
